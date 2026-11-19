@@ -22,8 +22,9 @@ class Account::BaseController < ApplicationController
   helper_method :current_email
 
   # Réservations du client : rattachées par email (insensible à la casse).
+  # Les réservations Airbnb n'y figurent pas : elles se gèrent dans le compte Airbnb du voyageur.
   def my_bookings
-    Booking.where("lower(email) = ?", current_email)
+    Booking.source_direct.where("lower(email) = ?", current_email)
   end
 
   # Fiche profil du client (peut être nil si jamais réservé / pas encore créée).

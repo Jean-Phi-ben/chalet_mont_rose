@@ -1,8 +1,29 @@
 class BookingMailer < ApplicationMailer
+  # E-mails adressés au voyageur. Jamais pour une réservation Airbnb : le voyageur
+  # correspond, paie et reçoit ses documents via Airbnb.
+  CLIENT_ACTIONS = %i[acknowledgement_to_client rejected confirmation balance_reminder
+                      signed_contract contract_otp].freeze
+
+  CHANNEL_EVENT_SUBJECTS = {
+    created:   "Nouvelle réservation %<source>s",
+    updated:   "Réservation %<source>s modifiée",
+    cancelled: "Réservation %<source>s annulée"
+  }.freeze
+
+  def self.dispatch(mailer_action, *args, **kwargs)
+    booking = extract_booking(args, kwargs)
+    if booking&.from_channel? && CLIENT_ACTIONS.include?(mailer_action.to_sym)
+      Rails.logger.warn "[BookingMailer] #{mailer_action} non envoyé : réservation #{booking.source_label} ##{booking.id}"
+      return nil
+    end
+
+    super
+  end
+
   # Notification au propriétaire à chaque nouvelle demande.
   def new_request_to_owner(booking)
     @booking = booking
-    owner = ENV["MAILER_OWNER_EMAIL"].presence || ENV["MAILER_FROM"].presence
+    owner = owner_email
     message = mail(to: owner, reply_to: booking.email,
                    subject: "Nouvelle demande de réservation — #{booking.full_name}")
     if owner.blank?
@@ -98,7 +119,26 @@ class BookingMailer < ApplicationMailer
          subject: "Votre code de signature — Chalet Mont Rose"
   end
 
+  # Réservation Airbnb (ou autre canal Beds24) créée, modifiée ou annulée : alerte au
+  # propriétaire, avec les chevauchements éventuels (réservation du site, semaine Famille).
+  def channel_booking_to_owner(booking, event:, changes: {}, conflicts: [])
+    @booking   = booking
+    @event     = event.to_sym
+    @changes   = changes
+    @conflicts = conflicts
+    owner = owner_email
+    subject = format(CHANNEL_EVENT_SUBJECTS.fetch(@event), source: booking.source_label)
+    subject = "⚠ CONFLIT — #{subject}" if @conflicts.any?
+    message = mail(to: owner, subject: "#{subject} — #{booking.full_name}, #{booking.check_in.strftime('%d/%m/%Y')}")
+    message.perform_deliveries = false if owner.blank?
+    message
+  end
+
   private
+
+  def owner_email
+    ENV["MAILER_OWNER_EMAIL"].presence || ENV["MAILER_FROM"].presence
+  end
 
   def attach_pdf(active_storage_attachment, filename, label = nil)
     return unless active_storage_attachment&.attached?

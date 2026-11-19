@@ -14,7 +14,7 @@ class Beds24::CalendarPlannerTest < ActiveSupport::TestCase
     assert_equal 2, entries.size
     saturday, rest = entries
     assert_equal [ @sat, @sat, 315, 1, "none", 7, 21 ], saturday.to_h.values_at(:from, :to, :price1, :numAvail, :override, :minStay, :maxStay)
-    assert_equal [ @sat + 1, @sat + 6, 1, "noCheckIn" ], rest.to_h.values_at(:from, :to, :numAvail, :override)
+    assert_equal [ @sat + 1, @sat + 6, 1, "noCheckInOrCheckOut" ], rest.to_h.values_at(:from, :to, :numAvail, :override)
     assert_equal saturday.price2, rest.price2
     assert_operator saturday.price2, :>, saturday.price1
   end

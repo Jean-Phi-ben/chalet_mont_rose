@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_18_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_19_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,19 +52,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_120000) do
   create_table "bookings", force: :cascade do |t|
     t.integer "accommodation_cents", default: 0, null: false
     t.bigint "beds24_booking_id"
+    t.integer "channel_commission_cents"
+    t.string "channel_reference"
     t.date "check_in", null: false
     t.date "check_out", null: false
     t.integer "cleaning_fee_cents", default: 0, null: false
     t.bigint "client_id"
     t.datetime "created_at", null: false
     t.integer "deposit_cents"
-    t.string "email", null: false
+    t.string "email"
     t.string "first_name", null: false
     t.integer "guests_count"
     t.datetime "invoicing_archived_at"
     t.string "last_name", null: false
     t.text "message"
     t.string "phone"
+    t.integer "source", default: 0, null: false
     t.integer "status", default: 0, null: false
     t.datetime "terms_accepted_at"
     t.string "terms_version"
@@ -77,6 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_120000) do
     t.index ["beds24_booking_id"], name: "index_bookings_on_beds24_booking_id", unique: true
     t.index ["check_in"], name: "index_bookings_on_check_in"
     t.index ["client_id"], name: "index_bookings_on_client_id"
+    t.index ["source"], name: "index_bookings_on_source"
     t.index ["status"], name: "index_bookings_on_status"
     t.index ["token"], name: "index_bookings_on_token", unique: true
     t.index ["user_id"], name: "index_bookings_on_user_id"

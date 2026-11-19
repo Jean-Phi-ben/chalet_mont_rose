@@ -14,10 +14,12 @@ class Booking < ApplicationRecord
   # des factures doit rester continue et le contrat signé conservé. `prepend` : le
   # contrôle passe AVANT les suppressions en cascade déclarées ci-dessous.
   before_destroy :refuse_destroy_unless_deletable, prepend: true
-  # Une réservation confirmée (ou qui cesse de l'être) a une réservation miroir dans Beds24.
+  # Une réservation directe confirmée (ou qui cesse de l'être) a une réservation miroir dans
+  # Beds24. Une réservation importée d'un canal (Airbnb) vient de Beds24 : on ne la renvoie
+  # jamais, et la supprimer ici ne l'annule pas là-bas.
   # NB : deux rappels nommés pareil se remplacent ; le second est donc un bloc.
   after_commit :schedule_beds24_booking_push, on: %i[create update], if: :beds24_relevant_change?
-  after_destroy_commit { Beds24.schedule_booking_cancel(beds24_booking_id) }
+  after_destroy_commit { Beds24.schedule_booking_cancel(beds24_booking_id) if source_direct? }
   has_many :invoices, dependent: :destroy
   has_one  :contract, dependent: :destroy
   has_one  :caution,  dependent: :destroy
@@ -38,15 +40,34 @@ class Booking < ApplicationRecord
   before_save :sync_client
 
   enum :status, { pending: 0, confirmed: 1, rejected: 2, cancelled: 3 }, default: :pending
+  # Origine : réservation prise sur le site, ou importée de Beds24 (Airbnb, autre canal).
+  enum :source, { direct: 0, airbnb: 1, beds24: 2 }, prefix: true, default: :direct
+
+  SOURCE_LABELS = { "direct" => "Site", "airbnb" => "Airbnb", "beds24" => "Beds24" }.freeze
+
+  # Réservations importées d'un canal : le canal encaisse et correspond avec le voyageur.
+  scope :from_channel, -> { where.not(source: :direct) }
 
   validates :check_in, :check_out, presence: true
   validates :first_name, :last_name, presence: true
-  validates :email, presence: true, format: { with: EMAIL_FORMAT, allow_blank: true }
-  validates :guests_count, numericality: { greater_than: 0, less_than_or_equal_to: 12 }, allow_nil: true
-  validate :dates_must_be_saturdays
+  validates :email, presence: true, unless: :from_channel?
+  validates :email, format: { with: EMAIL_FORMAT, allow_blank: true }, unless: :from_channel?
+  validates :guests_count, numericality: { greater_than: 0, less_than_or_equal_to: 12 }, allow_nil: true, unless: :from_channel?
+  validate :dates_must_be_saturdays, unless: :from_channel?
   validate :check_out_after_check_in
 
-  validate :no_overlap_with_other_confirmed, if: -> { confirmed? && check_in && check_out }
+  # Une réservation de canal est un fait accompli : elle s'importe même si elle chevauche une
+  # autre réservation (le conflit est signalé au propriétaire, voir Beds24::BookingImport).
+  validate :no_overlap_with_other_confirmed, if: -> { confirmed? && check_in && check_out && !from_channel? }
+
+  # Réservation importée d'Airbnb ou d'un autre canal Beds24 (et non prise sur le site).
+  def from_channel?
+    !source_direct?
+  end
+
+  def source_label
+    SOURCE_LABELS.fetch(source, source.to_s.humanize)
+  end
 
   # Disponibilité sur [from, to] en deux requêtes (réservations confirmées + semaines
   # réservées par la famille) :
@@ -286,7 +307,8 @@ class Booking < ApplicationRecord
                                   email phone total_price_cents].freeze
 
   def beds24_relevant_change?
-    saved_changes.keys.intersect?(BEDS24_MIRRORED_ATTRIBUTES) &&
+    source_direct? &&
+      saved_changes.keys.intersect?(BEDS24_MIRRORED_ATTRIBUTES) &&
       (confirmed? || status_before_last_save == "confirmed")
   end
 
@@ -321,9 +343,10 @@ class Booking < ApplicationRecord
   end
 
   # Synchronise les coordonnées du client à chaque sauvegarde de la réservation.
-  # Crée le Client s'il n'existe pas encore pour cet email.
+  # Crée le Client s'il n'existe pas encore pour cet email. Pas pour un voyageur Airbnb :
+  # ses coordonnées appartiennent au canal (adresse relais, pas de prospection possible).
   def sync_client
-    return if email.blank?
+    return if email.blank? || from_channel?
 
     c = Client.find_or_initialize_by(email: email.to_s.downcase.strip)
     c.first_name = first_name if first_name.present?

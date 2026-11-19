@@ -49,6 +49,7 @@ class EmailLog < ApplicationRecord
     %w[BookingMailer signed_contract]           => "Contrat signé (PDF)",
     %w[BookingMailer rejected]                  => "Demande refusée",
     %w[BookingMailer balance_reminder]          => "Rappel solde (facture solde + caution + livret)",
+    %w[BookingMailer channel_booking_to_owner]  => "Réservation Airbnb (propriétaire)",
     %w[UserMailer reset]                        => "Réinitialisation mot de passe",
     %w[UserMailer verification]                 => "Vérification de l'adresse email"
   }.freeze

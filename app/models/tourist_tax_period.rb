@@ -38,7 +38,8 @@ class TouristTaxPeriod < ApplicationRecord
                        .having("COUNT(DISTINCT kind) = 2")
                        .pluck(:booking_id)
 
-    Booking.confirmed
+    # Réservations du site seulement : pour Airbnb, la plateforme collecte et reverse la taxe.
+    Booking.confirmed.source_direct
       .where(id: fully_paid_ids)
       .where(check_in: range)
       .sum(:tourist_tax_cents)

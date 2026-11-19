@@ -31,6 +31,19 @@ module StatusHelper
              class: [ base, "uppercase tracking-widest rounded-full border", booking_status_classes(booking.status), class_name ].compact.join(" "))
   end
 
+  # Pastille d'origine, seulement pour une réservation importée d'un canal (Airbnb…) :
+  # une réservation du site n'en a pas, pour que l'exception saute aux yeux.
+  def booking_source_badge(booking, size: :sm, class_name: nil)
+    return unless booking.from_channel?
+
+    base = size == :lg ? "text-xs px-3 py-1" : "text-[11px] px-2.5 py-0.5"
+    colors = booking.source_airbnb? ? "bg-rose-500 text-white border-rose-500" : "bg-sky-50 text-sky-700 border-sky-200"
+    tag.span(class: [ base, "inline-flex items-center gap-1 uppercase tracking-widest rounded-full border font-medium", colors, class_name ].compact.join(" "),
+             title: "Réservation #{booking.source_label}, gérée sur #{booking.source_label}") do
+      safe_join([ tag.i(class: booking.source_airbnb? ? "fa-brands fa-airbnb" : "fa-solid fa-plug"), booking.source_label ], " ")
+    end
+  end
+
   def caution_status_label(caution)
     return "Caution non créée" unless caution
 

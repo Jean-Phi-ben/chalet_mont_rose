@@ -36,7 +36,8 @@ class BalanceReminderJob < ApplicationJob
   end
 
   def bookings_to_remind(horizon)
-    Booking.where(status: :confirmed, check_in: Date.current..horizon)
+    # Réservations du site seulement : un voyageur Airbnb règle et correspond via Airbnb.
+    Booking.source_direct.where(status: :confirmed, check_in: Date.current..horizon)
   end
 
   # Déjà envoyé ? On regarde le marqueur ou bien si le solde est déjà reçu.

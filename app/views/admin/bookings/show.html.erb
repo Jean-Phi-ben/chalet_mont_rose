@@ -14,8 +14,28 @@
     </h1>
     <p class="text-sm text-stone-500 mt-1"><%= @booking.email %><% if @booking.phone.present? %> · <%= @booking.phone %><% end %></p>
   </div>
-  <%= booking_status_badge(@booking, long: true, size: :lg, class_name: "self-start") %>
+  <div class="flex items-center gap-2 self-start">
+    <%= booking_source_badge(@booking, size: :lg) %>
+    <%= booking_status_badge(@booking, long: true, size: :lg) %>
+  </div>
 </div>
+
+<% if @booking.from_channel? %>
+  <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 mb-6 text-sm text-rose-900" data-channel-booking>
+    <p class="font-medium flex items-center gap-2">
+      <i class="<%= @booking.source_airbnb? ? "fa-brands fa-airbnb" : "fa-solid fa-plug" %>"></i>
+      Réservation <%= @booking.source_label %><% if @booking.channel_reference.present? %> · code <strong><%= @booking.channel_reference %></strong><% end %>
+    </p>
+    <p class="mt-1 text-rose-800/90">
+      Gérée sur <%= @booking.source_label %> : dates, statut et paiement se modifient là-bas et sont recopiés ici
+      automatiquement (Beds24 n° <%= @booking.beds24_booking_id %>). Aucun e-mail, contrat, arrhes ni caution n'est
+      envoyé au voyageur, et pas de taxe de séjour : <%= @booking.source_label %> la collecte.
+    </p>
+    <% if @booking.channel_commission_cents.to_i.positive? %>
+      <p class="mt-2 text-rose-800/90">Commission <%= @booking.source_label %> : <strong><%= money(@booking.channel_commission_cents) %></strong></p>
+    <% end %>
+  </div>
+<% end %>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
   <div class="lg:col-span-2 space-y-6">
@@ -66,11 +86,18 @@
     </div>
 
     <div class="border-t border-stone-100 pt-5">
-      <%= render "admin/shared/breakdown_table", booking: @booking %>
-      <div class="flex justify-between text-sm border-t border-stone-100 pt-3 mt-3">
-        <span class="text-stone-500">Arrhes (<%= @booking.deposit_percent_label %>)</span>
-        <span class="text-stone-700"><%= money(@booking.deposit_cents) %></span>
-      </div>
+      <% if @booking.from_channel? %>
+        <div class="flex justify-between text-sm">
+          <span class="text-stone-500">Montant <%= @booking.source_label %> (nuits, ménage compris)</span>
+          <span class="font-medium text-stone-800"><%= money(@booking.total_price_cents) %></span>
+        </div>
+      <% else %>
+        <%= render "admin/shared/breakdown_table", booking: @booking %>
+        <div class="flex justify-between text-sm border-t border-stone-100 pt-3 mt-3">
+          <span class="text-stone-500">Arrhes (<%= @booking.deposit_percent_label %>)</span>
+          <span class="text-stone-700"><%= money(@booking.deposit_cents) %></span>
+        </div>
+      <% end %>
     </div>
 
     <% if @booking.message.present? %>
@@ -120,7 +147,11 @@
     <% end %>
 
     <div class="border-t border-stone-100 pt-5 text-xs text-stone-400">
-      <p>Reçue le <%= l(@booking.created_at, format: :short) %> · Suivi client : <%= link_to reservation_path(@booking.token), reservation_path(@booking.token), class: "text-stone-600 hover:text-stone-900 underline", target: "_blank" %></p>
+      <% if @booking.from_channel? %>
+        <p>Importée le <%= l(@booking.created_at, format: :short) %> · dernière mise à jour le <%= l(@booking.updated_at, format: :short) %></p>
+      <% else %>
+        <p>Reçue le <%= l(@booking.created_at, format: :short) %> · Suivi client : <%= link_to reservation_path(@booking.token), reservation_path(@booking.token), class: "text-stone-600 hover:text-stone-900 underline", target: "_blank" %></p>
+      <% end %>
     </div>
     </div>
 

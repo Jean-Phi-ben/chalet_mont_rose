@@ -18,6 +18,7 @@ ENV["COMPANY_SIRET"]   ||= "000 000 000 00000"
 require_relative "../config/environment"
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
+require_relative "test_helpers/beds24_client_stub"
 
 module ActiveSupport
   class TestCase

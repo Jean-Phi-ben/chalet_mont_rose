@@ -13,6 +13,10 @@ production:
   beds24_push_calendar:
     class: Beds24::PushCalendarJob
     schedule: "every day at 4:30am"
+  # Lot 3 : relit les réservations Airbnb modifiées (filet de sécurité du webhook).
+  beds24_pull_bookings:
+    class: Beds24::PullBookingsJob
+    schedule: "every 15 minutes"
 
 development: {}
 test: {}

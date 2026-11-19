@@ -1,0 +1,39 @@
+<% titles = { created: "Nouvelle réservation", updated: "Réservation modifiée", cancelled: "Réservation annulée" } -%>
+<%= titles.fetch(@event) %> <%= @booking.source_label %>
+================================
+
+<% if @conflicts.any? -%>
+CONFLIT DE DATES : cette réservation chevauche
+<% @conflicts.each do |conflict| -%>
+  - <%= conflict %>
+<% end -%>
+À régler rapidement : contacter le voyageur ou déplacer l'autre séjour.
+
+<% end -%>
+<% if @event == :cancelled -%>
+Les dates sont de nouveau libres sur le site.
+<% else -%>
+Les dates sont bloquées sur le site. Aucun e-mail, contrat, arrhes ni caution n'est envoyé au voyageur : tout passe par <%= @booking.source_label %>.
+<% end -%>
+
+Voyageur  : <%= @booking.full_name %>
+<% if @booking.channel_reference.present? -%>
+Code      : <%= @booking.channel_reference %>
+<% end -%>
+Voyageurs : <%= @booking.guests_count || "—" %>
+Arrivée   : <%= fr_date_full(@booking.check_in) %>
+Départ    : <%= fr_date_full(@booking.check_out) %>
+Durée     : <%= fr_plural(@booking.nights, "nuit") %>
+Montant   : <%= money(@booking.total_price_cents) %>
+<% if @booking.channel_commission_cents.to_i.positive? -%>
+Commission: <%= money(@booking.channel_commission_cents) %>
+<% end -%>
+<% if @changes.any? -%>
+
+Changements :
+<% @changes.each do |label, (before, after)| -%>
+  - <%= label %> : <%= before.presence || "—" %> → <%= after.presence || "—" %>
+<% end -%>
+<% end -%>
+
+Admin : <%= admin_booking_url(@booking) %>

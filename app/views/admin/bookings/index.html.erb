@@ -136,6 +136,7 @@
               <td class="px-4 py-3 font-medium text-stone-800"><%= money(booking.total_price_cents) %></td>
               <td class="px-4 py-3">
                 <div class="inline-flex items-center gap-2">
+                  <%= booking_source_badge(booking) %>
                   <%= booking_status_badge(booking) %>
                   <% if booking.invoicing_archived? %>
                     <i class="fa-solid fa-lock text-stone-400 text-[11px]" title="Facturation verrouillée — verrouillée"></i>

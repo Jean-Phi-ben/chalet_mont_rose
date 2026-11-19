@@ -112,6 +112,7 @@ Clés notables :
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Connexion Google (OmniAuth) |
 | `STAGING` | Instance de pré-production : emails non envoyés, Swikly en test, HTTPS non forcé |
 | `BEDS24_REFRESH_TOKEN`, `BEDS24_ROOM_ID`, `BEDS24_AIRBNB_*`, `BEDS24_MAX_STAY_NIGHTS` | Synchronisation vers Beds24 (Airbnb) : calendrier (prix direct et Airbnb majoré, 7 nuits, arrivée le samedi) et réservations miroir (réservations confirmées, semaines Famille) ; sans jeton ni chambre, rien n'est envoyé. `bin/rails "beds24:setup[CODE]"`, `beds24:properties`, `beds24:push_calendar`, `beds24:push_bookings` (`DRY_RUN=1`), `beds24:calendar`, `beds24:bookings` |
+| `BEDS24_WEBHOOK_SECRET` | Import des réservations Airbnb : webhook `POST /webhooks/beds24` (en-tête `X-Beds24-Secret`) relu dans l'API, plus relecture des modifications toutes les 15 min ; `bin/rails beds24:pull_bookings` (`DRY_RUN=1`). Une réservation Airbnb bloque les dates et alerte le propriétaire, sans e-mail client, contrat, arrhes, caution ni taxe de séjour |
 
 > `MAILER_FROM` est **obligatoire en production** : sans lui, l'application refuse de démarrer.
 

@@ -53,9 +53,14 @@ module Beds24
                                       includeNumAvail: true, includeOverride: true).fetch("data", [])
     end
 
-    # Réservations Beds24 de la chambre arrivant à partir de `from` (toutes origines : site, Airbnb…).
-    def bookings(room_id:, from:)
-      get("bookings", roomId: room_id, arrivalFrom: from.iso8601).fetch("data", [])
+    # Réservations Beds24 de la chambre (toutes origines : site, Airbnb…), filtrées par date
+    # d'arrivée (`from`), par date de modification (`modified_from`, UTC) ou par identifiant.
+    def bookings(room_id:, from: nil, modified_from: nil, id: nil)
+      params = { roomId: room_id }
+      params[:arrivalFrom]  = from.iso8601 if from
+      params[:modifiedFrom] = modified_from.utc.strftime("%Y-%m-%dT%H:%M:%S") if modified_from
+      params[:id]           = id if id
+      get("bookings", params).fetch("data", [])
     end
 
     # Crée (sans `id`) ou modifie (avec `id`) des réservations. Renvoie le tableau de résultats

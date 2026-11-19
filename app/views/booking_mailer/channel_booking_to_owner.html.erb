@@ -1,0 +1,48 @@
+<% titles = { created: "Nouvelle réservation", updated: "Réservation modifiée", cancelled: "Réservation annulée" } %>
+<h2 style="font-family: Georgia, serif; color:#1c1917;"><%= titles.fetch(@event) %> <%= @booking.source_label %></h2>
+
+<% if @conflicts.any? %>
+  <div style="background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; padding:12px 16px; border-radius:8px; font-family: Arial, sans-serif;">
+    <strong>Conflit de dates :</strong> cette réservation chevauche
+    <ul style="margin:6px 0 0 18px; padding:0;">
+      <% @conflicts.each do |conflict| %>
+        <li><%= conflict %></li>
+      <% end %>
+    </ul>
+    <p style="margin:8px 0 0;">À régler rapidement : contacter le voyageur Airbnb ou déplacer l'autre séjour.</p>
+  </div>
+<% end %>
+
+<% if @event == :cancelled %>
+  <p>Les dates sont de nouveau libres sur le site.</p>
+<% else %>
+  <p>Les dates sont bloquées sur le site. Aucun e-mail, contrat, arrhes ni caution n'est envoyé au voyageur : tout passe par <%= @booking.source_label %>.</p>
+<% end %>
+
+<table cellpadding="6" style="border-collapse: collapse; font-family: Arial, sans-serif; color:#1c1917;">
+  <tr><td><strong>Voyageur</strong></td><td><%= @booking.full_name %></td></tr>
+  <% if @booking.channel_reference.present? %>
+    <tr><td><strong>Code <%= @booking.source_label %></strong></td><td><%= @booking.channel_reference %></td></tr>
+  <% end %>
+  <tr><td><strong>Voyageurs</strong></td><td><%= @booking.guests_count || "—" %></td></tr>
+  <tr><td><strong>Arrivée</strong></td><td><%= fr_date_full(@booking.check_in) %></td></tr>
+  <tr><td><strong>Départ</strong></td><td><%= fr_date_full(@booking.check_out) %></td></tr>
+  <tr><td><strong>Durée</strong></td><td><%= fr_plural(@booking.nights, "nuit") %></td></tr>
+  <tr><td><strong>Montant</strong></td><td><%= money(@booking.total_price_cents) %></td></tr>
+  <% if @booking.channel_commission_cents.to_i.positive? %>
+    <tr><td><strong>Commission</strong></td><td><%= money(@booking.channel_commission_cents) %></td></tr>
+  <% end %>
+</table>
+
+<% if @changes.any? %>
+  <p><strong>Changements :</strong></p>
+  <ul>
+    <% @changes.each do |label, (before, after)| %>
+      <li><%= label %> : <%= before.presence || "—" %> → <%= after.presence || "—" %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<p style="margin-top:24px;">
+  <a href="<%= admin_booking_url(@booking) %>">Voir la réservation dans l'admin</a>
+</p>

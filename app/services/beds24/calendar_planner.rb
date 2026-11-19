@@ -1,9 +1,10 @@
 module Beds24
   # Construit les plages à envoyer à POST /inventory/rooms/calendar à partir des tarifs
   # du site : prix direct (price1), prix Airbnb (price2), séjour minimum et maximum, et
-  # jour d'arrivée (le samedi seulement). Une entrée par nuit, puis les nuits consécutives
-  # identiques sont fusionnées : une semaine donne le samedi (`none`) puis dimanche → vendredi
-  # (`noCheckIn`). Les nuits occupées ne passent pas par le calendrier mais par les
+  # jours d'arrivée et de départ (le samedi seulement). Une entrée par nuit, puis les nuits
+  # consécutives identiques sont fusionnées : une semaine donne le samedi (`none`) puis
+  # dimanche → vendredi (`noCheckInOrCheckOut`), d'où des séjours Airbnb de 7, 14 ou 21 nuits
+  # du samedi au samedi. Les nuits occupées ne passent pas par le calendrier mais par les
   # réservations miroir (Beds24::BookingSync) : les écrire ici aussi ferait compter les
   # nuits deux fois côté Beds24.
   class CalendarPlanner
@@ -33,7 +34,7 @@ module Beds24
         (rate.week_start...rate.week_end).map do |night|
           Entry.new(from: night, to: night, price1: price1, price2: price2,
                     minStay: Config.min_stay_nights, maxStay: Config.max_stay_nights,
-                    numAvail: 1, override: night.saturday? ? "none" : "noCheckIn")
+                    numAvail: 1, override: night.saturday? ? "none" : "noCheckInOrCheckOut")
         end
       end
       merge(nightly)

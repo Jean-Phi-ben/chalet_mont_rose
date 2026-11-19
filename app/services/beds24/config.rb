@@ -18,6 +18,10 @@ module Beds24
 
     def api_base = ENV["BEDS24_API_BASE"].presence || API_BASE
 
+    # Secret attendu dans l'en-tête X-Beds24-Secret du webhook de réservation (lot 3), à
+    # recopier dans Beds24 > Settings > Properties > Access > Booking Webhook > Custom header.
+    def webhook_secret = ENV["BEDS24_WEBHOOK_SECRET"].presence
+
     # Objectif de la majoration Airbnb : :net_ht (défaut, SARL assujettie), :payout, :no_vat_recovery.
     def airbnb_mode = (ENV["BEDS24_AIRBNB_MODE"].presence || "net_ht").to_sym
 

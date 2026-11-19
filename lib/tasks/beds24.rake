@@ -63,6 +63,25 @@ namespace :beds24 do
     puts ENV["DRY_RUN"].present? ? "Simulation : rien n'a été envoyé." : "#{records.size} enregistrement(s) synchronisé(s)."
   end
 
+  desc "Importe les réservations Airbnb (et autres canaux) à venir depuis Beds24. DRY_RUN=1 : affiche sans importer"
+  task pull_bookings: :environment do
+    abort "Beds24 non configuré (BEDS24_REFRESH_TOKEN / BEDS24_ROOM_ID)." unless Beds24::Config.enabled?
+
+    bookings = Beds24::Client.new.bookings(room_id: Beds24::Config.room_id, from: Date.current)
+    if ENV["DRY_RUN"].present?
+      bookings.each do |b|
+        ours = b["apiReference"].to_s.start_with?("cmr-") || b["referer"] == Beds24::BookingSync::REFERER
+        puts format("%-9s %-10s %-10s %s → %s  %-28s %8s  %s", b["id"], b["channel"].presence || "—", b["status"], b["arrival"], b["departure"],
+                    "#{b['firstName']} #{b['lastName']}", b["price"], ours ? "(miroir du site, ignorée)" : "")
+      end
+      puts "Simulation : rien n'a été importé."
+    else
+      import = Beds24::BookingImport.new
+      events = bookings.map { |b| import.import(b) }
+      puts "#{bookings.size} réservation(s) Beds24 lue(s) : #{events.tally.map { |e, n| "#{n} #{e}" }.join(', ')}."
+    end
+  end
+
   desc "Liste les réservations connues de Beds24 pour la chambre (toutes origines, à partir d'aujourd'hui)"
   task bookings: :environment do
     Beds24::Client.new.bookings(room_id: Beds24::Config.room_id, from: Date.current).each do |b|

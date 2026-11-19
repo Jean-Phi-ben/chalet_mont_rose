@@ -28,6 +28,7 @@ Rails.application.routes.draw do
 
   # Webhooks fournisseurs (CSRF désactivé sur le contrôleur)
   post "webhooks/swikly", to: "webhooks/swikly#create"
+  post "webhooks/beds24", to: "webhooks/beds24#create"
 
   # --- Connexion client via Google (OmniAuth) ------------------------------
   # La phase de requête (POST /auth/google_oauth2) est gérée par le middleware
