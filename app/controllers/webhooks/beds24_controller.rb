@@ -1,7 +1,7 @@
 module Webhooks
   # Webhook de réservation Beds24 (lot 3), à régler dans Beds24 > Settings > Properties >
   # Access > Booking Webhook :
-  #   URL           : https://chaletmontrose.fr/webhooks/beds24
+  #   URL           : https://www.chaletmontrose.fr/webhooks/beds24 (hôte canonique, sans redirection)
   #   Custom header : X-Beds24-Secret: <BEDS24_WEBHOOK_SECRET>
   # Beds24 n'y signe rien : le secret partagé dans l'en-tête authentifie l'appel. Le contenu
   # n'est pas utilisé tel quel, la réservation est relue dans l'API (Beds24::ImportBookingJob).
