@@ -59,9 +59,20 @@ class Beds24::BookingImportTest < ActiveSupport::TestCase
     assert_equal :ignored, @import.import(airbnb("id" => 333, "status" => "black"))
     assert_equal :ignored, @import.import(airbnb("id" => 444, "roomId" => 1))
     assert_equal :ignored, @import.import(airbnb("id" => 555, "status" => "cancelled"))
-    assert_equal :ignored, @import.import(airbnb("id" => 666, "referer" => Beds24::BookingSync::REFERER))
+    assert_equal :ignored, @import.import(airbnb("id" => 666, "referer" => Beds24::BookingSync::REFERER, "channel" => "direct", "apiSource" => "Direct"))
+    # Beds24 remplace notre referer par « API » : un miroir dont l'id n'aurait pas été mémorisé.
+    assert_equal :ignored, @import.import(airbnb("id" => 777, "referer" => "API", "channel" => "direct", "apiSource" => "Direct", "apiReference" => ""))
     assert_equal 1, Booking.count
     assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "an Airbnb booking is never mistaken for one of our mirrors" do
+    assert_equal :created, @import.import(airbnb("referer" => "API"))
+  end
+
+  test "a booking keyed in by hand in Beds24 is imported" do
+    assert_equal :created, @import.import(airbnb("channel" => "direct", "apiSource" => "Direct", "referer" => "", "apiReference" => ""))
+    assert Booking.find_by!(beds24_booking_id: 96_500_001).source_beds24?
   end
 
   test "a change of dates updates the booking and tells the owner what changed" do

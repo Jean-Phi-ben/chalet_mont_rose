@@ -70,7 +70,7 @@ namespace :beds24 do
     bookings = Beds24::Client.new.bookings(room_id: Beds24::Config.room_id, from: Date.current)
     if ENV["DRY_RUN"].present?
       bookings.each do |b|
-        ours = b["apiReference"].to_s.start_with?("cmr-") || b["referer"] == Beds24::BookingSync::REFERER
+        ours = Beds24::BookingImport.own_mirror?(b)
         puts format("%-9s %-10s %-10s %s → %s  %-28s %8s  %s", b["id"], b["channel"].presence || "—", b["status"], b["arrival"], b["departure"],
                     "#{b['firstName']} #{b['lastName']}", b["price"], ours ? "(miroir du site, ignorée)" : "")
       end

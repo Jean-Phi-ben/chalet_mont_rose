@@ -44,6 +44,20 @@ module Beds24
       event
     end
 
+    # Une de nos réservations miroir (lot 2) ? Beds24 ne garde ni notre apiReference ni notre
+    # referer : il note `referer: "API"` pour toute réservation créée par l'API, c'est-à-dire par
+    # le site. Une réservation Airbnb n'est jamais prise pour un miroir : en ignorer une à tort
+    # laisserait ses dates libres sur le site.
+    def self.own_mirror?(data)
+      return false if airbnb?(data)
+
+      data["apiReference"].to_s.start_with?("cmr-") || [ BookingSync::REFERER, "API" ].include?(data["referer"].to_s)
+    end
+
+    def self.airbnb?(data)
+      data["channel"].to_s.match?(/airbnb/i) || data["apiSource"].to_s.match?(/airbnb/i)
+    end
+
     # Description lisible des réservations et semaines Famille qui chevauchent `booking`.
     def self.conflicts_for(booking)
       return [] unless booking.confirmed?
@@ -63,14 +77,14 @@ module Beds24
     def importable?(data)
       return false unless data["roomId"].to_i == @room_id
       return false unless STATUSES.key?(data["status"].to_s) # black, inquiry…
-      return false if data["apiReference"].to_s.start_with?("cmr-") || data["referer"] == BookingSync::REFERER
+      return false if self.class.own_mirror?(data)
       return false if WeeklyRate.exists?(beds24_booking_id: data["id"].to_i)
 
       data["arrival"].present? && data["departure"].present?
     end
 
     def attributes_from(data, status)
-      source = data["channel"].to_s.match?(/airbnb/i) || data["apiSource"].to_s.match?(/airbnb/i) ? :airbnb : :beds24
+      source = self.class.airbnb?(data) ? :airbnb : :beds24
       price_cents = cents(data["price"])
       guests = data["numAdult"].to_i + data["numChild"].to_i
       {
