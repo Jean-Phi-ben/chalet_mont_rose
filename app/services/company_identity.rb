@@ -23,6 +23,7 @@ module CompanyIdentity
   def mediator_name    = ENV["MEDIATOR_NAME"].to_s.strip
   def mediator_address = ENV["MEDIATOR_ADDRESS"].to_s.strip
   def mediator_url     = ENV["MEDIATOR_URL"].to_s.strip
+  def mediator_email   = ENV["MEDIATOR_EMAIL"].to_s.strip
 
   # Le minimum pour engager la société dans un contrat ou une facture.
   def ready?

@@ -54,7 +54,8 @@
   <p>
     Droit français. En cas de différend, le locataire adresse une réclamation écrite au Bailleur ; à défaut de réponse
     satisfaisante sous 60 jours, il peut saisir gratuitement le médiateur de la consommation :
-    <strong><%= CompanyIdentity.mediator_name.presence || "[À COMPLÉTER — médiateur désigné]" %></strong><% if CompanyIdentity.mediator_address.present? %>, <%= CompanyIdentity.mediator_address %><% end %><% if CompanyIdentity.mediator_url.present? %> (<a href="<%= CompanyIdentity.mediator_url %>" target="_blank" rel="noopener"><%= CompanyIdentity.mediator_url %></a>)<% end %>.
+    <strong><%= CompanyIdentity.mediator_name.presence || "[À COMPLÉTER — médiateur désigné]" %></strong><% if CompanyIdentity.mediator_address.present? %>, <%= CompanyIdentity.mediator_address %><% end %><% if CompanyIdentity.mediator_url.present? %> (<a href="<%= CompanyIdentity.mediator_url %>" target="_blank" rel="noopener"><%= CompanyIdentity.mediator_url %></a><% if CompanyIdentity.mediator_email.present? %>, <a href="mailto:<%= CompanyIdentity.mediator_email %>"><%= CompanyIdentity.mediator_email %></a><% end %>)<% end %>,
+    dans un délai maximum d'un an à compter de la réclamation écrite.
     À défaut d'accord amiable, les juridictions compétentes sont déterminées selon le Code de procédure civile.
   </p>
 

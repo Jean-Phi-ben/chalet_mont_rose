@@ -30,10 +30,20 @@
 
   <h2>Médiation de la consommation</h2>
   <p>
-    Conformément aux articles L611-1 et suivants du Code de la consommation, tout client peut recourir gratuitement à un
-    médiateur de la consommation en vue de la résolution amiable d'un litige après réclamation écrite restée sans réponse
-    satisfaisante : <strong><%= CompanyIdentity.mediator_name.presence || "[À COMPLÉTER — médiateur désigné]" %></strong><% if CompanyIdentity.mediator_address.present? %>, <%= CompanyIdentity.mediator_address %><% end %><% if CompanyIdentity.mediator_url.present? %>, <a href="<%= CompanyIdentity.mediator_url %>" target="_blank" rel="noopener"><%= CompanyIdentity.mediator_url %></a><% end %>.
-    Plateforme européenne de règlement en ligne des litiges : <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener">ec.europa.eu/consumers/odr</a>.
+    Conformément aux articles L. 612-1 et suivants du Code de la consommation, en cas de litige, tout client consommateur
+    a le droit de recourir gratuitement à un médiateur de la consommation en vue de la résolution amiable de tout différend
+    l'opposant à la société <%= CompanyIdentity.legal_name %>, après avoir préalablement adressé une réclamation écrite
+    à notre service client restée sans réponse satisfaisante.
+  </p>
+  <p>
+    À défaut d'accord amiable, le client peut saisir le médiateur dont relève la société <%= CompanyIdentity.legal_name %>
+    dans un délai maximum d'un an à compter de sa réclamation écrite :
+  </p>
+  <p>
+    <strong><%= CompanyIdentity.mediator_name.presence || "[À COMPLÉTER — médiateur désigné]" %></strong><br>
+    <% if CompanyIdentity.mediator_address.present? %>Adresse postale : <%= CompanyIdentity.mediator_address %><br><% end %>
+    <% if CompanyIdentity.mediator_url.present? %>Site internet et saisine en ligne : <a href="<%= CompanyIdentity.mediator_url %>" target="_blank" rel="noopener"><%= CompanyIdentity.mediator_url %></a> (rubrique Médiation de la consommation)<br><% end %>
+    <% if CompanyIdentity.mediator_email.present? %>Courriel : <a href="mailto:<%= CompanyIdentity.mediator_email %>"><%= CompanyIdentity.mediator_email %></a><% end %>
   </p>
 
   <h2>Propriété intellectuelle</h2>
