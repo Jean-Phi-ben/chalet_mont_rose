@@ -14,11 +14,28 @@ module Webhooks
       return head(:not_found) if secret.blank?
       return head(:forbidden) unless ActiveSupport::SecurityUtils.secure_compare(request.headers["X-Beds24-Secret"].to_s, secret)
 
-      id = JSON.parse(request.raw_post).dig("booking", "id")
-      ::Beds24::ImportBookingJob.perform_later(id.to_i) if id.to_i.positive?
+      id = booking_id
+      if id.positive?
+        ::Beds24::ImportBookingJob.perform_later(id)
+      else
+        Rails.logger.warn("[Webhooks::Beds24] aucun identifiant de réservation reçu (#{request.content_type})")
+      end
       head :ok
     rescue JSON::ParserError
       head :bad_request
+    end
+
+    private
+
+    # Version 2 du webhook : JSON { "booking": { "id": … } }. La version 1 (ancien format) est
+    # acceptée aussi : identifiant en `bookId` / `bookid` / `id`, en JSON ou en paramètre.
+    def booking_id
+      body = request.raw_post.presence
+      json = body && request.content_mime_type&.json? ? JSON.parse(body) : {}
+      json = {} unless json.is_a?(Hash)
+      candidates = [ json.dig("booking", "id"), json["bookId"], json["bookid"], json["id"],
+                     params[:bookId], params[:bookid], params[:id] ]
+      candidates.map(&:to_i).find(&:positive?).to_i
     end
   end
 end

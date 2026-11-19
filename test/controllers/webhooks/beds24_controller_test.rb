@@ -40,6 +40,22 @@ class Webhooks::Beds24ControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "the old version-one format is understood too" do
+    with_secret("s3cret") do
+      assert_enqueued_with(job: Beds24::ImportBookingJob, args: [ 96_500_002 ]) { notify(secret: "s3cret", body: { bookId: "96500002" }.to_json) }
+      assert_enqueued_with(job: Beds24::ImportBookingJob, args: [ 96_500_003 ]) do
+        post webhooks_beds24_url(bookid: 96_500_003), headers: { "X-Beds24-Secret" => "s3cret" }
+      end
+    end
+  end
+
+  test "a notification without a booking id is acknowledged but imports nothing" do
+    with_secret("s3cret") do
+      assert_no_enqueued_jobs { notify(secret: "s3cret", body: { timeStamp: Time.current.iso8601 }.to_json) }
+    end
+    assert_response :ok
+  end
+
   test "an unreadable body is rejected" do
     with_secret("s3cret") { notify(secret: "s3cret", body: "not json") }
     assert_response :bad_request
