@@ -146,6 +146,11 @@ class Admin::BookingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "option", text: /4 voyageurs/
     # Le prix d'hébergement reste facultatif.
     assert_select "input[name='booking[accommodation_euros]']"
+    # Récap : ligne hébergement, boutons « Valider » et « × » (retour au tarif du site).
+    assert_select "[data-calendar-target='recapAccommodation']", 1
+    assert_select "button[data-action='click->calendar#applyAccommodation']", 1
+    assert_select "button[data-action='click->calendar#resetAccommodation']", 1
+    assert_select "[data-calendar-deposit-rate-value]", 1
   end
 
   test "create persists a booking with computed breakdown and redirects to its page" do

@@ -5,12 +5,17 @@ export default class extends Controller {
                     "checkIn", "checkOut", "recapDates", "recapNights", "recapTotal", "recapDeposit",
                     "recapCleaning", "recapTax", "picker", "pickerPanel", "pickerBackdrop",
                     "datesLabel", "pickerInfo", "confirm", "submit", "guests",
-                    "accommodationPlaceholder"]
-  static values = { quoteUrl: String }
+                    "accommodationPlaceholder", "accommodationApply", "accommodationReset",
+                    "recapAccommodation", "recapAccommodationNote", "recapAccommodationSite"]
+  static values = { quoteUrl: String, depositRate: { type: Number, default: 0.3 } }
 
   connect() {
     this.checkIn = null
     this.checkOut = null
+    this.quote = null
+    // Prix d'hébergement saisi par l'admin et validé (centimes) ; null = tarif du site.
+    // Après un re-rendu serveur, le champ reprend la saisie : on la considère validée.
+    this.accommodationOverride = this.typedAccommodationCents()
     this._restoreSelection()
   }
 
@@ -161,25 +166,21 @@ export default class extends Controller {
     if (this.hasCheckInTarget) this.checkInTarget.value = this.checkIn
     if (this.hasCheckOutTarget) this.checkOutTarget.value = this.checkOut
 
+    this.quote = data
     const range = `${this.frDate(this.checkIn)} → ${this.frDate(this.checkOut)}`
-    if (this.hasTotalTarget) this.totalTarget.textContent = this.euros(data.total_cents)
-    if (this.hasDepositTarget) this.depositTarget.textContent = this.euros(data.deposit_cents)
     if (this.hasNightsTarget) this.nightsTarget.textContent = data.nights
     if (this.hasRecapDatesTarget) this.recapDatesTarget.textContent = range
     if (this.hasRecapNightsTarget) this.recapNightsTarget.textContent = data.nights
-    if (this.hasRecapTotalTarget) this.recapTotalTarget.textContent = this.euros(data.total_cents)
-    if (this.hasRecapDepositTarget) this.recapDepositTarget.textContent = this.euros(data.deposit_cents)
     if (this.hasRecapCleaningTarget) this.recapCleaningTarget.textContent = this.euros(data.cleaning_cents)
     if (this.hasRecapTaxTarget) this.recapTaxTarget.textContent = this.euros(data.tax_cents)
     if (this.hasDatesLabelTarget) this.datesLabelTarget.textContent = range
-    if (this.hasPickerInfoTarget) {
-      this.pickerInfoTarget.textContent = `${data.nights} nuits · ${this.euros(data.total_cents)} · arrhes ${this.euros(data.deposit_cents)}`
-      this.pickerInfoTarget.classList.remove("hidden")
-    }
+    if (this.hasPickerInfoTarget) this.pickerInfoTarget.classList.remove("hidden")
 
     if (this.hasAccommodationPlaceholderTarget) {
       this.accommodationPlaceholderTarget.placeholder = `Auto · ${this.euros(data.accommodation_cents)}`
     }
+    this.renderAmounts()
+    this.syncAccommodationButtons()
     // Pluriel : sur l'accueil, récap / message / bouton existent à la fois dans la page
     // et dans la modale de réservation.
     this.toggleAll(this.summaryTargets, true)
@@ -187,6 +188,78 @@ export default class extends Controller {
     this.toggleAll(this.reserveTargets, true)
     if (this.hasConfirmTarget) this.confirmTarget.disabled = false
     if (this.hasSubmitTarget) this.submitTarget.disabled = false
+  }
+
+  // Montants du récapitulatif : tarif du site, ou prix d'hébergement validé par
+  // l'admin (total et arrhes recalculés comme côté serveur : hébergement + ménage
+  // + taxe de séjour, arrhes = part d'arrhes × hébergement).
+  renderAmounts() {
+    const q = this.quote
+    if (!q) return
+
+    const overridden = this.accommodationOverride !== null && this.accommodationOverride !== q.accommodation_cents
+    const accommodation = overridden ? this.accommodationOverride : q.accommodation_cents
+    const total = accommodation + q.cleaning_cents + q.tax_cents
+    const deposit = overridden ? Math.round(accommodation * this.depositRateValue) : q.deposit_cents
+
+    if (this.hasRecapAccommodationTarget) this.recapAccommodationTarget.textContent = this.euros(accommodation)
+    if (this.hasRecapAccommodationSiteTarget) this.recapAccommodationSiteTarget.textContent = this.euros(q.accommodation_cents)
+    if (this.hasRecapAccommodationNoteTarget) this.recapAccommodationNoteTarget.classList.toggle("hidden", !overridden)
+    if (this.hasTotalTarget) this.totalTarget.textContent = this.euros(total)
+    if (this.hasDepositTarget) this.depositTarget.textContent = this.euros(deposit)
+    if (this.hasRecapTotalTarget) this.recapTotalTarget.textContent = this.euros(total)
+    if (this.hasRecapDepositTarget) this.recapDepositTarget.textContent = this.euros(deposit)
+    if (this.hasPickerInfoTarget) {
+      this.pickerInfoTarget.textContent = `${q.nights} nuits · ${this.euros(total)} · arrhes ${this.euros(deposit)}`
+    }
+  }
+
+  // --- Prix d'hébergement saisi à la main (admin) ---
+
+  typedAccommodationCents() {
+    if (!this.hasAccommodationPlaceholderTarget) return null
+    const raw = this.accommodationPlaceholderTarget.value.trim()
+    if (raw === "") return null
+    const euros = parseFloat(raw.replace(",", "."))
+    return Number.isFinite(euros) && euros >= 0 ? Math.round(euros * 100) : null
+  }
+
+  accommodationInput() {
+    // Champ vidé : retour au tarif du site, comme on efface un filtre.
+    if (this.accommodationPlaceholderTarget.value.trim() === "" && this.accommodationOverride !== null) {
+      this.accommodationOverride = null
+      this.renderAmounts()
+    }
+    this.syncAccommodationButtons()
+  }
+
+  applyAccommodation(event) {
+    if (event) event.preventDefault() // Entrée dans le champ : valide le prix sans soumettre le formulaire
+    const cents = this.typedAccommodationCents()
+    if (cents === null) return
+    this.accommodationOverride = cents
+    this.renderAmounts()
+    this.syncAccommodationButtons()
+  }
+
+  resetAccommodation(event) {
+    if (event) event.preventDefault()
+    this.accommodationOverride = null
+    if (this.hasAccommodationPlaceholderTarget) this.accommodationPlaceholderTarget.value = ""
+    this.renderAmounts()
+    this.syncAccommodationButtons()
+  }
+
+  // « Valider » : saisie différente du prix actuellement appliqué (site ou validé).
+  // « × » : un prix différent du site est appliqué, ou une saisie est en cours.
+  syncAccommodationButtons() {
+    const typed = this.typedAccommodationCents()
+    const site = this.quote?.accommodation_cents ?? null
+    const applied = this.accommodationOverride ?? site
+    const pending = typed !== null && site !== null && typed !== applied
+    const modified = this.accommodationOverride !== null || typed !== null
+    if (this.hasAccommodationApplyTarget) this.accommodationApplyTarget.classList.toggle("hidden", !pending)
+    if (this.hasAccommodationResetTarget) this.accommodationResetTarget.classList.toggle("hidden", !modified)
   }
 
   hideSummary() {
