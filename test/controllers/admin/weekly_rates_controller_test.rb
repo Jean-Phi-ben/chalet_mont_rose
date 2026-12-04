@@ -104,6 +104,39 @@ class Admin::WeeklyRatesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "text/vnd.turbo-stream.html", response.media_type
   end
 
+  test "booked weeks are greyed out with the origin of the booking (site or Airbnb)" do
+    sat = Date.new(2027, 1, 2)
+    direct_week = WeeklyRate.create!(week_start: sat, price_cents: 500_000)
+    airbnb_week = WeeklyRate.create!(week_start: sat + 7, price_cents: 500_000)
+    free_week   = WeeklyRate.create!(week_start: sat + 14, price_cents: 500_000)
+    Booking.create!(status: :confirmed, check_in: sat, check_out: sat + 7, first_name: "Jean", last_name: "Dupont",
+                    email: "jean@dupont.fr", guests_count: 4)
+    # Airbnb : 3 nuits en milieu de semaine, la semaine compte quand même comme réservée.
+    Booking.create!(source: :airbnb, status: :confirmed, check_in: sat + 9, check_out: sat + 12,
+                    first_name: "Emma", last_name: "Larsen", beds24_booking_id: 96_500_002)
+    # Une demande en attente n'occupe pas la semaine.
+    Booking.create!(status: :pending, check_in: sat + 14, check_out: sat + 21, first_name: "Paul", last_name: "Martin",
+                    email: "paul@martin.fr", guests_count: 2)
+
+    get admin_weekly_rates_url
+    assert_response :success
+    assert_select "th", text: "Occupation"
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(direct_week)}[data-booked-week=direct].bg-stone-200\\/70" do
+      assert_select "a", text: /Réservée\s+Site\s+Jean Dupont/
+      assert_select "input[type=checkbox]", 0
+    end
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(airbnb_week)}[data-booked-week=airbnb]" do
+      assert_select "a", text: %r{Réservée\s+Airbnb\s+Emma Larsen\s+·\s+11/01 → 14/01}
+    end
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(free_week)}:not([data-booked-week])" do
+      assert_select "input[type=checkbox][name=?]", "weekly_rate[blocked]"
+    end
+
+    # La ligne re-rendue après une modification de prix garde sa réservation.
+    patch admin_weekly_rate_url(airbnb_week), params: { weekly_rate: { price_euros: "5200" } }, as: :turbo_stream
+    assert_select "tr[data-booked-week=airbnb]", text: /Emma Larsen/
+  end
+
   test "note update via turbo_stream persists the note" do
     patch admin_weekly_rate_url(@rate),
           params: { weekly_rate: { note: "Vacances de février" } },

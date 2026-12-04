@@ -2,6 +2,10 @@
   "permissions": {
     "defaultMode": "acceptEdits",
     "allow": [
+      "Bash(Bash(bin/rails:*)",
+      "Bash(tail:*)",
+      "Bash(ss:*)",
+      "Bash(grep:*)",
       "Bash(git:*)",
       "Bash(ls:*)",
       "Bash(python3:*)",

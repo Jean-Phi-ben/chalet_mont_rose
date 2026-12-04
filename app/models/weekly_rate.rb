@@ -40,6 +40,29 @@ class WeeklyRate < ApplicationRecord
     week_start + 7
   end
 
+  # Réservations confirmées (site ou canal) qui occupent au moins une nuit de la semaine.
+  def confirmed_bookings
+    Booking.confirmed.where("check_in < ? AND check_out > ?", week_end, week_start).order(:check_in).to_a
+  end
+
+  # Réservations confirmées par semaine (samedi → [bookings]) sur les semaines de `rates`, en
+  # une requête : une réservation Airbnb de quelques nuits en milieu de semaine y figure aussi.
+  def self.confirmed_bookings_by_week(rates)
+    weeks = rates.map(&:week_start)
+    return {} if weeks.empty?
+
+    from = weeks.min
+    to = weeks.max + 7
+    Booking.confirmed.where("check_in < ? AND check_out > ?", to, from).order(:check_in)
+           .each_with_object(Hash.new { |h, k| h[k] = [] }) do |booking, by_week|
+      saturday = booking.check_in.beginning_of_week(:saturday)
+      while saturday < booking.check_out
+        by_week[saturday] << booking
+        saturday += 7
+      end
+    end
+  end
+
   def nightly_cents
     (price_cents / 7.0).round
   end

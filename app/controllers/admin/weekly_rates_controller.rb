@@ -6,7 +6,7 @@ class Admin::WeeklyRatesController < Admin::BaseController
     @weekly_rates = policy_scope(WeeklyRate).ordered
 
     respond_to do |format|
-      format.html
+      format.html { @bookings_by_week = WeeklyRate.confirmed_bookings_by_week(@weekly_rates) }
       format.xlsx do
         send_data WeeklyRatesExport.new(@weekly_rates).to_xlsx,
                   filename: "tarifs-chalet-mont-rose-#{Date.current.iso8601}.xlsx",

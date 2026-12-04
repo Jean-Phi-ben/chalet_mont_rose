@@ -3,7 +3,7 @@
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
   <div>
     <h1 class="text-2xl font-serif text-stone-900 tracking-wide" style="font-family: 'Playfair Display', serif;">Tarifs hebdomadaires</h1>
-    <p class="text-sm text-stone-500 mt-1">Prix par semaine, du samedi au samedi. Cliquez sur un prix pour le modifier. Cochez « Famille » pour réserver une semaine sans réservation ni facture : elle apparaît occupée sur le calendrier public.</p>
+    <p class="text-sm text-stone-500 mt-1">Prix par semaine, du samedi au samedi. Cliquez sur un prix pour le modifier. Les semaines réservées (sur le site ou sur Airbnb) sont grisées, avec l'origine de la réservation. Cochez « Famille » pour réserver une semaine sans réservation ni facture : elle apparaît occupée sur le calendrier public.</p>
   </div>
   <div class="flex items-center gap-3">
     <%= link_to admin_weekly_rates_path(format: :xlsx), data: { turbo: false }, title: "Télécharger la grille des tarifs au format Excel (onglets Grille et Saisons)",
@@ -38,7 +38,7 @@
       </span>
       <span class="inline-flex items-center gap-1.5 ml-3">
         <span class="w-3.5 h-3.5 rounded bg-stone-300"></span>
-        Réservée famille
+        Réservée (site, Airbnb ou famille)
       </span>
       <span class="inline-flex items-center gap-1.5">
         <span class="w-3.5 h-3.5 rounded cal-today"></span>
@@ -61,12 +61,12 @@
             <th class="text-left font-medium px-5 py-3">Prix / semaine</th>
             <th class="text-left font-medium px-5 py-3">Prix / nuit</th>
             <th class="text-left font-medium px-5 py-3">Note</th>
-            <th class="text-left font-medium px-5 py-3">Famille</th>
+            <th class="text-left font-medium px-5 py-3">Occupation</th>
             <th class="text-right font-medium px-5 py-3">Actions</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-stone-100">
-          <%= render partial: "rate", collection: @weekly_rates, as: :rate %>
+          <%= render partial: "rate", collection: @weekly_rates, as: :rate, locals: { bookings_by_week: @bookings_by_week } %>
         </tbody>
       </table>
       </div>

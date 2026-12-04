@@ -44,6 +44,22 @@ module StatusHelper
     end
   end
 
+  # Couleur et icône de la pastille d'origine, par source de réservation (une nouvelle source,
+  # Abritel par exemple, n'a qu'à s'ajouter ici ; à défaut elle prend le style « autre canal »).
+  BOOKING_ORIGIN_STYLES = {
+    "direct" => { colors: "bg-stone-800 text-white border-stone-800", icon: "fa-solid fa-house" },
+    "airbnb" => { colors: "bg-rose-500 text-white border-rose-500", icon: "fa-brands fa-airbnb" }
+  }.freeze
+  BOOKING_ORIGIN_DEFAULT_STYLE = { colors: "bg-sky-50 text-sky-700 border-sky-200", icon: "fa-solid fa-plug" }.freeze
+
+  # Pastille d'origine toujours affichée, réservation du site comprise (grille des tarifs).
+  def booking_origin_badge(booking)
+    style = BOOKING_ORIGIN_STYLES.fetch(booking.source, BOOKING_ORIGIN_DEFAULT_STYLE)
+    tag.span(class: "text-[10px] px-2 py-0.5 inline-flex items-center gap-1 uppercase tracking-widest rounded-full border font-medium #{style[:colors]}") do
+      safe_join([ tag.i(class: style[:icon], "aria-hidden": true), booking.source_label ], " ")
+    end
+  end
+
   def caution_status_label(caution)
     return "Caution non créée" unless caution
 

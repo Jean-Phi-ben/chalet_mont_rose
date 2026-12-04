@@ -2,11 +2,15 @@
 <% ch_holiday = SchoolHolidays.geneva_for(rate.week_start) %>
 <% tint = holiday_tint_style(france: fr_holiday, geneva: ch_holiday) %>
 <% period = rate.period %>
+<%# Réservations confirmées de la semaine : préchargées par l'index, sinon (ligne re-rendue en Turbo) lues ici. %>
+<% bookings = local_assigns[:bookings_by_week] ? bookings_by_week.fetch(rate.week_start, []) : rate.confirmed_bookings %>
+<% occupied = rate.blocked? || bookings.any? %>
 <%# data-scroll-to-target : la semaine en cours sert d'ancre à l'ouverture, sinon la première à venir. %>
 <tr id="<%= dom_id(rate) %>" data-week-period="<%= period %>"
     <% if period == :current %>data-scroll-to-target="anchor"<% elsif period == :upcoming %>data-scroll-to-target="fallback"<% end %>
-    class="<%= rate.blocked? ? "bg-stone-200/70" : (period == :current ? "cal-today" : ("hover:bg-stone-50/60" unless tint)) %>"
-    style="<%= tint unless rate.blocked? || period == :current %>" <% if rate.blocked? %>data-blocked-week<% end %>>
+    class="<%= occupied ? "bg-stone-200/70" : (period == :current ? "cal-today" : ("hover:bg-stone-50/60" unless tint)) %>"
+    style="<%= tint unless occupied || period == :current %>" <% if rate.blocked? %>data-blocked-week<% end %>
+    <% if bookings.any? %>data-booked-week="<%= bookings.map(&:source).uniq.join(" ") %>"<% end %>>
   <td class="px-5 py-3 text-stone-400 tabular-nums">
     <%= rate.week_start.cweek %>
     <% if period == :current %>
@@ -64,6 +68,26 @@
   </td>
 
   <td class="px-5 py-3">
+    <% if bookings.any? %>
+      <%# Semaine réservée : on ne peut plus la bloquer pour la famille, on montre qui l'occupe. %>
+      <div class="flex flex-col gap-2">
+        <% bookings.each do |booking| %>
+          <%= link_to admin_booking_path(booking), class: "group flex flex-col gap-0.5", data: { turbo_frame: "_top" },
+                title: "Réservation #{booking.source_label} de #{booking.full_name} du #{fr_date(booking.check_in)} au #{fr_date(booking.check_out)}" do %>
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span class="text-xs font-medium text-stone-700">Réservée</span>
+              <%= booking_origin_badge(booking) %>
+            </span>
+            <span class="text-[11px] text-stone-500 group-hover:text-stone-900 group-hover:underline truncate max-w-[14rem]">
+              <%= booking.full_name %>
+              <% unless booking.check_in == rate.week_start && booking.check_out == rate.week_end %>
+                · <span class="tabular-nums"><%= booking.check_in.strftime("%d/%m") %> → <%= booking.check_out.strftime("%d/%m") %></span>
+              <% end %>
+            </span>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
     <%# id unique par ligne : Turbo rend le focus à l'élément de même id après le remplacement
         de la ligne ; avec des id dupliqués il « retrouvait » la 1re ligne et faisait défiler en haut. %>
     <%= form_with model: [:admin, rate], method: :patch, id: dom_id(rate, :blocked_form), data: { controller: "autosubmit" } do |f| %>
@@ -71,6 +95,7 @@
         <%= f.check_box :blocked, { id: dom_id(rate, :blocked), data: { action: "change->autosubmit#submit" } } %>
         <span><%= rate.blocked? ? "Réservée famille" : "Famille" %></span>
       </label>
+    <% end %>
     <% end %>
   </td>
 
