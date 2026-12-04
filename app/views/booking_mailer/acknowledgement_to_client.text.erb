@@ -9,7 +9,7 @@ rapidement pour la confirmer.
 
 Arrivée      : <%= fr_date_full(@booking.check_in) %>
 Départ       : <%= fr_date_full(@booking.check_out) %>
-Durée        : <%= fr_plural(@booking.weeks, "semaine") %>
+Durée        : <%= fr_stay_duration(@booking, with_nights: false) %>
 Total estimé : <%= money(@booking.total_price_cents) %>
 
 Suivez votre demande ici :

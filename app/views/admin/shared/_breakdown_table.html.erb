@@ -28,8 +28,8 @@
     </tr>
     <tr>
       <td class="py-2 text-stone-500">Frais de ménage</td>
-      <td class="py-2 text-right text-stone-700"><%= money(booking.cleaning_per_week_ht_cents) %></td>
-      <td class="py-2 text-right text-stone-500"><%= booking.weeks %> sem.</td>
+      <td class="py-2 text-right text-stone-700"><%= money(booking.cleaning_per_unit_ht_cents) %></td>
+      <td class="py-2 text-right text-stone-500"><%= booking.cleaning_quantity_label %></td>
       <td class="py-2 text-right text-stone-500"><%= booking.vat_rate_for(:cleaning).to_i %> %</td>
       <td class="py-2 text-right text-stone-700"><%= money(booking.cleaning_fee_cents) %></td>
     </tr>

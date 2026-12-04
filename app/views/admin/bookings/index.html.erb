@@ -131,7 +131,7 @@
               </td>
               <td class="px-4 py-3 text-stone-700">
                 <%= fr_date(booking.check_in) %> <span class="text-stone-400">→</span> <%= fr_date(booking.check_out) %>
-                <div class="text-xs text-stone-400"><%= booking.weeks %> sem. · <%= booking.nights %> nuits</div>
+                <div class="text-xs text-stone-400"><% if booking.weekly_stay? %><%= booking.weeks %> sem. · <% end %><%= fr_plural(booking.nights, "nuit") %></div>
               </td>
               <td class="px-4 py-3 font-medium text-stone-800"><%= money(booking.total_price_cents) %></td>
               <td class="px-4 py-3">

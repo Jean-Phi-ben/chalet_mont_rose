@@ -53,7 +53,12 @@ class Booking < ApplicationRecord
   validates :email, presence: true, unless: :from_channel?
   validates :email, format: { with: EMAIL_FORMAT, allow_blank: true }, unless: :from_channel?
   validates :guests_count, numericality: { greater_than: 0, less_than_or_equal_to: 12 }, allow_nil: true, unless: :from_channel?
-  validate :dates_must_be_saturdays, unless: :from_channel?
+  # Dates libres (hors samedi → samedi) : possibles pour les canaux et pour l'admin qui coche
+  # « Dates libres ». Le contrôle ne porte que sur des dates saisies ou modifiées : confirmer
+  # ou corriger une réservation aux dates libres existante ne la bloque pas.
+  attribute :free_dates, :boolean, default: false
+  validate :dates_must_be_saturdays, unless: -> { from_channel? || free_dates? },
+                                     if: -> { will_save_change_to_check_in? || will_save_change_to_check_out? }
   validate :check_out_after_check_in
 
   # Une réservation de canal est un fait accompli : elle s'importe même si elle chevauche une
@@ -129,6 +134,23 @@ class Booking < ApplicationRecord
     nights / 7
   end
 
+  # Séjour samedi → samedi (le cas standard) ; sinon séjour aux dates libres.
+  def weekly_stay?
+    check_in.present? && check_out.present? && Pricing.weekly_stay?(check_in, check_out)
+  end
+
+  # Forfaits ménage : un par semaine, ou un seul pour un séjour aux dates libres.
+  def cleaning_units
+    return 0 unless check_in && check_out
+
+    Pricing.cleaning_units(check_in, check_out)
+  end
+
+  # Quantité affichée sur la ligne ménage (facture, décompte admin).
+  def cleaning_quantity_label
+    weekly_stay? ? "#{weeks} sem." : "#{cleaning_units} séjour"
+  end
+
   def full_name
     "#{first_name} #{last_name}".strip
   end
@@ -143,8 +165,8 @@ class Booking < ApplicationRecord
     nights.positive? ? (accommodation_cents.to_f / nights).round : 0
   end
 
-  def cleaning_per_week_cents
-    weeks.positive? ? (cleaning_fee_cents.to_f / weeks).round : 0
+  def cleaning_per_unit_cents
+    cleaning_units.positive? ? (cleaning_fee_cents.to_f / cleaning_units).round : 0
   end
 
   def tax_per_person_per_night_cents
@@ -180,9 +202,9 @@ class Booking < ApplicationRecord
     nights.positive? ? (ht.to_f / nights).round : 0
   end
 
-  def cleaning_per_week_ht_cents
+  def cleaning_per_unit_ht_cents
     ht = cleaning_fee_cents.to_i - vat_cents_for(:cleaning)
-    weeks.positive? ? (ht.to_f / weeks).round : 0
+    cleaning_units.positive? ? (ht.to_f / cleaning_units).round : 0
   end
 
   def tax_per_person_per_night_ht_cents
@@ -270,7 +292,7 @@ class Booking < ApplicationRecord
   # Snapshote les frais courants depuis BookingSetting au moment de l'appel, sauf override admin.
   def apply_breakdown!(accommodation_cents: nil, cleaning_override_cents: nil, deposit_override_cents: nil, setting: BookingSetting.current)
     self.accommodation_cents = accommodation_cents if accommodation_cents
-    self.cleaning_fee_cents  = cleaning_override_cents || (setting.cleaning_fee_cents * weeks)
+    self.cleaning_fee_cents  = cleaning_override_cents || (setting.cleaning_fee_cents * cleaning_units)
     self.tourist_tax_cents   = setting.tourist_tax_per_person_per_night_cents * guests_count.to_i * nights
     recompute_total(deposit_override: deposit_override_cents)
   end

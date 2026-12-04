@@ -12,14 +12,20 @@
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-      <%= f.label :check_in, "Arrivée (samedi)", class: "block text-[11px] text-stone-400 uppercase tracking-widest mb-1.5" %>
+      <%= f.label :check_in, "Arrivée (samedi, sauf dates libres)", class: "block text-[11px] text-stone-400 uppercase tracking-widest mb-1.5" %>
       <%= f.date_field :check_in, required: true, class: "w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm text-stone-700 focus:outline-none focus:border-stone-900 transition" %>
     </div>
     <div>
-      <%= f.label :check_out, "Départ (samedi)", class: "block text-[11px] text-stone-400 uppercase tracking-widest mb-1.5" %>
+      <%= f.label :check_out, "Départ (samedi, sauf dates libres)", class: "block text-[11px] text-stone-400 uppercase tracking-widest mb-1.5" %>
       <%= f.date_field :check_out, required: true, class: "w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm text-stone-700 focus:outline-none focus:border-stone-900 transition" %>
     </div>
   </div>
+
+  <label class="flex items-start gap-2 text-xs text-stone-600 -mt-2">
+    <%= f.check_box :free_dates, checked: booking.free_dates? || (booking.persisted? && !booking.weekly_stay?),
+          class: "mt-0.5 rounded border-stone-300" %>
+    <span><strong>Dates libres</strong> : arrivée et départ possibles n'importe quel jour (hébergement au prorata des tarifs hebdomadaires, ménage compté une fois pour le séjour).</span>
+  </label>
 
   <div>
     <%= f.label :guests_count, "Voyageurs", class: "block text-[11px] text-stone-400 uppercase tracking-widest mb-1.5" %>

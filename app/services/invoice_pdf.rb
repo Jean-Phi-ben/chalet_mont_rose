@@ -92,7 +92,7 @@ class InvoicePdf
     @doc.text "<b>Séjour</b>", inline_format: true
     @doc.text "Du #{fr_date_full(@booking.check_in)} au #{fr_date_full(@booking.check_out)}"
     @doc.fill_color STONE_500
-    @doc.text [ fr_plural(@booking.weeks, "semaine"), fr_plural(@booking.nights, "nuit"),
+    @doc.text [ fr_stay_duration(@booking),
                 (@booking.guests_count ? fr_plural(@booking.guests_count, "voyageur") : nil) ].compact.join(" · ")
     @doc.fill_color STONE_900
     @doc.move_down 16
@@ -129,7 +129,7 @@ class InvoicePdf
     rows = [
       [ "Désignation", "PU HT", "Quantité", "TVA", "Montant TTC" ],
       [ "Hébergement",     money(@booking.accommodation_per_night_ht_cents),  "#{@booking.nights} nuits",    "#{vat_rate_accommodation.to_i} %", money(@booking.accommodation_cents) ],
-      [ "Frais de ménage", money(@booking.cleaning_per_week_ht_cents),        "#{@booking.weeks} sem.",      "#{vat_rate_cleaning.to_i} %",      money(@booking.cleaning_fee_cents) ],
+      [ "Frais de ménage", money(@booking.cleaning_per_unit_ht_cents),        @booking.cleaning_quantity_label, "#{vat_rate_cleaning.to_i} %",   money(@booking.cleaning_fee_cents) ],
       [ "Taxe de séjour",  money(@booking.tax_per_person_per_night_ht_cents), "#{@booking.nuitees} nuitées", "non soumise",                      money(@booking.tourist_tax_cents) ]
     ]
     draw_table(rows)

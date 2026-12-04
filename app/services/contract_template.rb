@@ -116,7 +116,7 @@ class ContractTemplate
       <<~TXT
         Arrivée : #{date_full(booking.check_in)} à partir de #{p[:check_in_time]}.
         Départ : #{date_full(booking.check_out)} avant #{p[:check_out_time]}.
-        Durée : #{plural(booking.weeks, 'semaine')}, soit #{plural(booking.nights, 'nuit')}.
+        Durée : #{booking.weekly_stay? ? "#{plural(booking.weeks, 'semaine')}, soit " : ''}#{plural(booking.nights, 'nuit')}.
         Nombre de voyageurs pour le présent séjour : #{guests ? plural(guests, 'personne') : 'à préciser'}, dans la limite de la capacité maximale du Logement (#{p[:max_occupants]} personnes).
         Les horaires d'arrivée et de départ ne peuvent être modifiés que par accord écrit du Bailleur.
       TXT

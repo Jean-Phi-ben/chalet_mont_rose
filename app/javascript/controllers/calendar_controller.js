@@ -6,7 +6,8 @@ export default class extends Controller {
                     "recapCleaning", "recapTax", "picker", "pickerPanel", "pickerBackdrop",
                     "datesLabel", "pickerInfo", "confirm", "submit", "guests",
                     "accommodationPlaceholder", "accommodationApply", "accommodationReset",
-                    "recapAccommodation", "recapAccommodationNote", "recapAccommodationSite"]
+                    "recapAccommodation", "recapAccommodationNote", "recapAccommodationSite",
+                    "freeDates", "periodHint", "pickerTitle", "pickerHint"]
   static values = { quoteUrl: String, depositRate: { type: Number, default: 0.3 } }
 
   connect() {
@@ -16,7 +17,55 @@ export default class extends Controller {
     // Prix d'hébergement saisi par l'admin et validé (centimes) ; null = tarif du site.
     // Après un re-rendu serveur, le champ reprend la saisie : on la considère validée.
     this.accommodationOverride = this.typedAccommodationCents()
+    this._weeklyTexts = {
+      periodHint: this.hasPeriodHintTarget ? this.periodHintTarget.innerHTML : null,
+      pickerTitle: this.hasPickerTitleTarget ? this.pickerTitleTarget.innerHTML : null,
+      pickerHint: this.hasPickerHintTarget ? this.pickerHintTarget.innerHTML : null
+    }
+    this._syncFreeDatesTexts()
     this._restoreSelection()
+  }
+
+  // --- Dates libres (admin) : arrivée et départ n'importe quel jour ---
+
+  get freeDates() {
+    return this.hasFreeDatesTarget && this.freeDatesTarget.checked
+  }
+
+  freeDatesChanged() {
+    this._syncFreeDatesTexts()
+    // Retour au mode semaine avec une sélection hors samedis : on repart de zéro.
+    if (!this.freeDates && this.checkIn && !(this.isSaturday(this.checkIn) && this.checkOut && this.isSaturday(this.checkOut))) {
+      this.clearSelection()
+    } else if (this.checkIn && this.checkOut) {
+      this.fetchQuote()
+    }
+  }
+
+  _syncFreeDatesTexts() {
+    const free = this.freeDates
+    const texts = free
+      ? { periodHint: "(dates libres)", pickerTitle: "Choisissez vos dates",
+          pickerHint: "Cliquez le jour d'<strong>arrivée</strong> puis le jour de <strong>départ</strong>." }
+      : this._weeklyTexts
+    if (this.hasPeriodHintTarget && texts.periodHint !== null) this.periodHintTarget.innerHTML = texts.periodHint
+    if (this.hasPickerTitleTarget && texts.pickerTitle !== null) this.pickerTitleTarget.innerHTML = texts.pickerTitle
+    if (this.hasPickerHintTarget && texts.pickerHint !== null) this.pickerHintTarget.innerHTML = texts.pickerHint
+  }
+
+  clearSelection() {
+    this.checkIn = null
+    this.checkOut = null
+    this.quote = null
+    if (this.hasCheckInTarget) this.checkInTarget.value = ""
+    if (this.hasCheckOutTarget) this.checkOutTarget.value = ""
+    if (this.hasDatesLabelTarget) this.datesLabelTarget.textContent = "Choisir les dates"
+    this.paint()
+    this.hideSummary()
+  }
+
+  isSaturday(iso) {
+    return new Date(`${iso}T00:00:00`).getDay() === 6
   }
 
   // Après un re-rendu serveur (demande invalide), les dates saisies sont dans les
@@ -81,7 +130,15 @@ export default class extends Controller {
 
     const isFirstPick = !this.checkIn || this.checkOut
 
-    if (isFirstPick) {
+    if (this.freeDates) {
+      // Jours exacts : le 1er clic fixe l'arrivée, le 2e le départ (s'il est après).
+      if (isFirstPick || iso <= this.checkIn) {
+        this.checkIn = iso
+        this.checkOut = null
+      } else {
+        this.checkOut = iso
+      }
+    } else if (isFirstPick) {
       this.checkIn = this.arrivalFor(iso)
       this.checkOut = null
     } else {
@@ -148,7 +205,8 @@ export default class extends Controller {
 
   async fetchQuote() {
     const guests = this.hasGuestsTarget ? parseInt(this.guestsTarget.value || "1", 10) : 1
-    const url = `${this.quoteUrlValue}?check_in=${this.checkIn}&check_out=${this.checkOut}&guests=${guests}`
+    const free = this.freeDates ? "&free_dates=1" : ""
+    const url = `${this.quoteUrlValue}?check_in=${this.checkIn}&check_out=${this.checkOut}&guests=${guests}${free}`
     // Une seule requête en vol : une réponse ancienne ne doit pas écraser la dernière sélection.
     this._quoteAbort?.abort()
     this._quoteAbort = new AbortController()

@@ -64,6 +64,7 @@ Rails.application.routes.draw do
     resources :bookings, only: %i[index show new create edit update destroy] do
       collection do
         get :archived
+        get :quote
       end
       member do
         patch :confirm

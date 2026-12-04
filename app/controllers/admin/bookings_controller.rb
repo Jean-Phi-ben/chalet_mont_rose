@@ -30,6 +30,15 @@ class Admin::BookingsController < Admin::BaseController
     authorize @booking
   end
 
+  # Devis JSON du calendrier de saisie admin : comme le devis public, mais sans contrainte
+  # d'arrivée au plus tôt et avec les dates libres possibles (`free_dates=1`).
+  def quote
+    authorize Booking, :new?
+    render json: Pricing.quote(parse_date(params[:check_in]), parse_date(params[:check_out]),
+                               guests_count: params[:guests].to_i.clamp(1, 12),
+                               free_dates: params[:free_dates] == "1")
+  end
+
   def create
     @booking = Booking.new(booking_params)
     authorize @booking
@@ -206,7 +215,8 @@ class Admin::BookingsController < Admin::BaseController
   def booking_params
     params.require(:booking).permit(:check_in, :check_out, :guests_count,
                                     :first_name, :last_name, :email, :phone, :message,
-                                    :address, :accommodation_euros, :cleaning_fee_euros, :deposit_euros)
+                                    :address, :accommodation_euros, :cleaning_fee_euros, :deposit_euros,
+                                    :free_dates)
   end
 
   # Applique le devis et le décompte. Overrides admin facultatifs pour hébergement / ménage / arrhes.
@@ -214,7 +224,8 @@ class Admin::BookingsController < Admin::BaseController
     return unless booking.valid?
 
     quote = Pricing.quote(booking.check_in, booking.check_out,
-                          guests_count: booking.guests_count.to_i, except_id: booking.id)
+                          guests_count: booking.guests_count.to_i, except_id: booking.id,
+                          free_dates: booking.free_dates?)
     unless quote[:bookable]
       booking.errors.add(:base, "Période indisponible : #{quote_reason(quote[:reason])}.")
       return
@@ -261,7 +272,7 @@ class Admin::BookingsController < Admin::BaseController
 
   def quote_reason(code)
     {
-      "samedi_requis"        => "les dates doivent être des samedis",
+      "samedi_requis"        => "les dates doivent être des samedis (ou cochez « Dates libres »)",
       "ordre_invalide"       => "la date de départ doit suivre l'arrivée",
       "semaine_non_tarifee"  => "une ou plusieurs semaines ne sont pas tarifées",
       "semaine_indisponible" => "la période chevauche une réservation confirmée"

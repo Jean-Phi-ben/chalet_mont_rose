@@ -36,7 +36,7 @@
       </div>
       <div class="flex justify-between">
         <dt class="text-stone-500">Durée</dt>
-        <dd class="text-stone-900"><%= fr_plural(@booking.weeks, "semaine") %> — <%= fr_plural(@booking.nights, "nuit") %></dd>
+        <dd class="text-stone-900"><%= fr_stay_duration(@booking, separator: " — ") %></dd>
       </div>
       <% if @booking.guests_count.present? %>
         <div class="flex justify-between">

@@ -173,6 +173,51 @@ class Admin::BookingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_booking_path(booking)
   end
 
+  test "create with free dates prices pro rata and counts cleaning once" do
+    WeeklyRate.create!(week_start: Date.new(2026, 7, 4), price_cents: 70_000)
+    assert_difference "Booking.count", 1 do
+      post admin_bookings_url, params: {
+        booking: {
+          check_in: "2026-07-06", check_out: "2026-07-09", free_dates: "1",
+          guests_count: 2,
+          first_name: "Sophie", last_name: "Marceau", email: "sophie@example.com"
+        }
+      }
+    end
+    booking = Booking.last
+    assert_equal 30_000, booking.accommodation_cents          # 3 nuits × 70 000 / 7
+    assert_equal 40_000, booking.cleaning_fee_cents           # un forfait pour le séjour
+    assert_equal 260 * 2 * 3, booking.tourist_tax_cents
+    assert_not booking.weekly_stay?
+    assert_equal "1 séjour", booking.cleaning_quantity_label
+
+    # Confirmer une réservation aux dates libres ne bute pas sur la règle du samedi.
+    booking.update!(status: :confirmed, first_name: "Sophia")
+  end
+
+  test "create refuses non-saturday dates when free dates is unchecked" do
+    WeeklyRate.create!(week_start: Date.new(2026, 7, 4), price_cents: 70_000)
+    assert_no_difference "Booking.count" do
+      post admin_bookings_url, params: {
+        booking: {
+          check_in: "2026-07-06", check_out: "2026-07-09",
+          first_name: "Sophie", last_name: "Marceau", email: "sophie@example.com"
+        }
+      }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "admin quote accepts free dates, the public quote does not" do
+    WeeklyRate.create!(week_start: Date.new(2026, 7, 4), price_cents: 70_000)
+    get quote_admin_bookings_url, params: { check_in: "2026-07-06", check_out: "2026-07-09", guests: 2, free_dates: "1" }
+    assert_response :success
+    assert_equal 30_000, response.parsed_body["accommodation_cents"]
+
+    get calendar_quote_url, params: { check_in: "2026-07-06", check_out: "2026-07-09", guests: 2, free_dates: "1" }
+    assert_equal "samedi_requis", response.parsed_body["reason"]
+  end
+
   test "create rejects an unpriced period" do
     # Aucun WeeklyRate seedé pour février 2026 dans le setup.
     assert_no_difference "Booking.count" do

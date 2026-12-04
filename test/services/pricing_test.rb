@@ -21,6 +21,39 @@ class PricingTest < ActiveSupport::TestCase
     assert_equal 66_000, q[:deposit_cents]
   end
 
+  test "non-saturday dates are refused without free_dates" do
+    q = Pricing.quote(Date.new(2026, 1, 5), Date.new(2026, 1, 8))
+    assert_not q[:bookable]
+    assert_equal "samedi_requis", q[:reason]
+  end
+
+  test "free_dates prices the nights pro rata of the weekly rates, cleaning once" do
+    # Jeudi 8 → mardi 13 janvier : 2 nuits semaine du 3 (100 000), 3 nuits semaine du 10 (120 000).
+    q = Pricing.quote(Date.new(2026, 1, 8), Date.new(2026, 1, 13), guests_count: 2, free_dates: true)
+    assert q[:bookable]
+    assert_not q[:weekly]
+    assert_nil q[:weeks]
+    assert_equal 5, q[:nights]
+    assert_equal (100_000 * 2 / 7.0).round + (120_000 * 3 / 7.0).round, q[:accommodation_cents]
+    assert_equal 40_000, q[:cleaning_cents]               # un seul forfait pour le séjour
+    assert_equal 260 * 2 * 5, q[:tax_cents]
+    assert_equal q[:accommodation_cents] + 40_000 + 2_600, q[:total_cents]
+  end
+
+  test "free_dates with saturday dates keeps the weekly price and cleaning per week" do
+    q = Pricing.quote(@check_in, @check_out, guests_count: 4, free_dates: true)
+    assert q[:weekly]
+    assert_equal 2, q[:weeks]
+    assert_equal 220_000, q[:accommodation_cents]
+    assert_equal 80_000, q[:cleaning_cents]
+  end
+
+  test "free_dates still refuses an unpriced night" do
+    q = Pricing.quote(Date.new(2026, 1, 15), Date.new(2026, 1, 19), free_dates: true)
+    assert_not q[:bookable]
+    assert_equal "semaine_non_tarifee", q[:reason]
+  end
+
   test "earliest_check_in rejects a week that has already started" do
     q = Pricing.quote(@check_in, @check_out, earliest_check_in: @check_in + 2)
     assert_not q[:bookable]

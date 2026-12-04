@@ -82,7 +82,7 @@
     <div>
       <p class="text-[10px] text-stone-400 uppercase tracking-widest mb-1">Période</p>
       <p class="text-stone-800"><%= fr_date_full(@booking.check_in) %> <span class="text-stone-400">→</span> <%= fr_date_full(@booking.check_out) %></p>
-      <p class="text-xs text-stone-400 mt-1"><%= fr_plural(@booking.weeks, "semaine") %> · <%= fr_plural(@booking.nights, "nuit") %><% if @booking.guests_count %> · <%= @booking.guests_count %> voyageur<%= "s" if @booking.guests_count.to_i > 1 %><% end %></p>
+      <p class="text-xs text-stone-400 mt-1"><%= fr_stay_duration(@booking) %><% if @booking.guests_count %> · <%= @booking.guests_count %> voyageur<%= "s" if @booking.guests_count.to_i > 1 %><% end %></p>
     </div>
 
     <div class="border-t border-stone-100 pt-5">
