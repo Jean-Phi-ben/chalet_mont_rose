@@ -1,5 +1,9 @@
 @import "tailwindcss";
-@plugin "flyonui";
+/* Thème clair uniquement : par défaut FlyonUI bascule en thème sombre (color-scheme: dark)
+   quand le système est en mode sombre, ce qui noircit les listes déroulantes natives. */
+@plugin "flyonui" {
+  themes: light --default;
+}
 @import "flyonui/variants.css";
 @source "./node_modules/flyonui/flyonui.js";
 
@@ -7,6 +11,14 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
+    /* Site au thème clair uniquement : les contrôles natifs (liste d'un <select>, calendrier
+       d'un champ date, barres de défilement) ne doivent pas suivre le thème sombre du système,
+       sinon la liste des options s'affiche en noir avec un texte illisible. */
+    color-scheme: light;
+  }
+  select option {
+    background-color: #fff;
+    color: var(--color-stone-700);
   }
   @media (min-width: 1024px) {
     html { scroll-padding-top: 6rem; }
